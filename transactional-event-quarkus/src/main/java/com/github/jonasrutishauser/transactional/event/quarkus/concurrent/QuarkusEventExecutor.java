@@ -20,11 +20,16 @@ import jakarta.enterprise.context.Dependent;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Inject;
 
+import org.eclipse.microprofile.context.ThreadContext;
+
 @ApplicationScoped
 class QuarkusEventExecutor implements EventExecutor {
 
     private final ExecutorService executor;
     private final ScheduledExecutorService scheduler;
+    private final ThreadContext executorThreadContext = ThreadContext.builder()
+          .cleared(ThreadContext.CDI, ThreadContext.SECURITY)
+          .build();
 
     QuarkusEventExecutor() {
         this(null, null);
@@ -38,7 +43,7 @@ class QuarkusEventExecutor implements EventExecutor {
 
     @Override
     public void execute(Runnable command) {
-        executor.execute(command);
+        executor.execute(executorThreadContext.contextualRunnable(command));
     }
 
     @Override
